@@ -214,6 +214,60 @@ Alla fine mostrami, per ogni fonte, ciò che al punto 5 mi avresti chiesto
 così posso correggere. Le proposte di modifica allo schema restano proposte:
 non applicarle.
 
+#### Export di Claude (`/ingest --claude-export <export>`)
+
+L'export dei dati di claude.ai (Impostazioni → Privacy → Esporta dati) arriva
+come un manifest JSON con i link a più zip: `conversations`, `projects`,
+`memories`, `design_chats`, `frames`, `light_metadata`. Il manifest non
+contiene i dati e i suoi link scadono dopo l'uso: gli zip si scaricano dal
+browser in una cartella, ed è quella che si passa (se mi passi il manifest,
+`wizki claude` si ferma e lo dice).
+
+`wizki claude <export>` porta nella inbox una fonte `.md` per elemento:
+
+- `chat`: una conversazione, solo il ramo più recente (se un messaggio è stato
+  modificato o rigenerato), senza ragionamento, risultati degli strumenti e
+  blocchi di sistema; ogni strumento usato è una riga, gli allegati di testo
+  sono per intero. Le chat senza titolo prendono la prima riga del primo
+  messaggio; quelle senza messaggi restano fuori;
+- `project`: descrizione e istruzioni di un progetto; `doc`: ogni documento
+  caricato in un progetto;
+- `memory`: la memoria di Claude sull'utente (generale, per progetto, file);
+- `design` e `page`: i design e i documenti salvati come artifact (dei design
+  solo il testo).
+
+`light_metadata` (account, login) non entra nella wiki. Il file si chiama
+`claude-<tipo>-<AAAA-MM-GG>-<titolo>-<id8>.md`. Su un export nuovo il comando
+scrive solo gli elementi che non ci sono ancora: un elemento già in inbox o
+già acquisito (in `raw/doc/`) si riconosce da tipo e id, non dal titolo, quindi
+si salta anche se nel frattempo ha cambiato titolo. Se un elemento acquisito è
+cambiato (es. una chat proseguita), si salta lo stesso e risulta "cambiata":
+non fermarti, elencalo nel riepilogo finale.
+
+1. Senza `--select`: `wizki claude <export>`. Stampa su stdout i path scritti,
+   uno per riga, e su stderr ciò che ha ignorato e il riepilogo.
+2. Con `--select`: `wizki claude <export> -list` numera gli elementi (numero,
+   tipo, data, messaggi, stato, titolo) senza scrivere nulla. Mostrami
+   l'elenco completo, con il totale per tipo, e chiedimi cosa tenere: numeri
+   e intervalli (`-only 1,4,7-12`), tipi (`-kind chat,doc`), una data
+   (`-since AAAA-MM-GG`), anche insieme. Poi `wizki claude <export>` con
+   quelle opzioni. I numeri valgono solo per lo stesso export.
+3. Acquisisci i path stampati come in "Acquisizione di tutta la inbox", nello
+   stesso ordine (per data); con `--yes` come in "Ingestion diretta". Le altre
+   fonti della inbox non si toccano.
+
+Quando acquisisci queste fonti:
+
+- La data del documento (`published:`) è la `Data:` in testa alla fonte.
+- Le risposte di Claude non sono una fonte autorevole: riportano ciò che Claude
+  ha detto, e possono essere sbagliate. Nelle sintesi scrivilo ("secondo
+  Claude...") e non presentarle come fatti verificati. Ciò che dice l'utente
+  (domande, decisioni, dati personali) vale come qualsiasi altra fonte.
+- Una chat breve o di servizio (una traduzione, un calcolo) può non meritare
+  topic nuovi: riusa quelli esistenti o dimmi che la scarteresti.
+- La memoria e i `doc` dei progetti (spesso il testo intero di un libro) sono
+  lunghi: leggili una sezione alla volta.
+
 ### Query
 
 1. Leggi prima `library/index.md` per trovare le pagine rilevanti e `library/overview.md`
@@ -524,6 +578,59 @@ At the end show me, for every source, what you would have asked me at step 5
 (title, date, key points, topics, entities) and the doubts you settled on your
 own, so I can correct them. Proposed changes to the schema stay proposals:
 don't apply them.
+
+#### Claude export (`/ingest --claude-export <export>`)
+
+The claude.ai data export (Settings → Privacy → Export data) arrives as a JSON
+manifest with links to several zips: `conversations`, `projects`, `memories`,
+`design_chats`, `frames`, `light_metadata`. The manifest holds no data and its
+links expire once used: the zips are downloaded from the browser into a
+folder, and that folder is what you pass (given the manifest, `wizki claude`
+stops and says so).
+
+`wizki claude <export>` puts one `.md` source per item into the inbox:
+
+- `chat`: a conversation, only its latest branch (when a message was edited or
+  regenerated), without thinking, tool results and system blocks; every tool
+  used is one line, text attachments are included in full. Untitled chats take
+  the first line of their first message; chats without messages are left out;
+- `project`: a project's description and instructions; `doc`: every document
+  uploaded to a project;
+- `memory`: Claude's memory about the user (general, per project, files);
+- `design` and `page`: designs and documents saved as artifacts (only the
+  text of designs).
+
+`light_metadata` (account, logins) stays out of the wiki. The file is named
+`claude-<kind>-<YYYY-MM-DD>-<title>-<id8>.md`. On a newer export the command
+writes only the items that aren't there yet: an item already in the inbox or
+already ingested (in `raw/doc/`) is recognized by kind and id, not by title, so
+it is skipped even if its title has changed since. If an ingested item has
+changed (e.g. a chat that went on), it is skipped all the same and shows up as
+"changed": don't stop, list it in the final recap.
+
+1. Without `--select`: `wizki claude <export>`. It prints the written paths on
+   stdout, one per line, and what it skipped plus the recap on stderr.
+2. With `--select`: `wizki claude <export> -list` numbers the items (number,
+   kind, date, messages, status, title) without writing anything. Show me the
+   full list, with the total per kind, and ask me what to keep: numbers and
+   ranges (`-only 1,4,7-12`), kinds (`-kind chat,doc`), a date
+   (`-since YYYY-MM-DD`), even combined. Then run `wizki claude <export>` with
+   those options. The numbers only hold for the same export.
+3. Ingest the printed paths as in "Ingesting the whole inbox", in the same
+   order (by date); with `--yes` as in "Direct ingestion". The other sources
+   in the inbox are left alone.
+
+When ingesting these sources:
+
+- The document's date (`published:`) is the `Date:` at the top of the source.
+- Claude's answers are not an authoritative source: they report what Claude
+  said, and may be wrong. Say so in the syntheses ("according to Claude...")
+  and don't present them as verified facts. What the user says (questions,
+  decisions, personal data) counts like any other source.
+- A short or utility chat (a translation, a calculation) may not deserve new
+  topics: reuse existing ones or tell me you'd drop it.
+- The memory and project `doc`s (often a whole book's text) are long: read
+  them one section at a time.
 
 ### Query
 

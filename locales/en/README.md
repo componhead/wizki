@@ -120,6 +120,8 @@ Two options, also together:
 | `/ingest --all` | Ingests every source in the inbox, one after another; those `extract` refuses stay in the inbox and you get a recap at the end |
 | `/ingest --yes` | Direct ingestion: the assistant doesn't show you the plan or wait for your OK; at the end it tells you what it chose and the doubts it settled, so you can correct them |
 | `/ingest --all --yes` | Empties the inbox with no questions |
+| `/ingest --claude-export <folder>` | Brings your Claude data export (the folder with the zips downloaded from claude.ai) into the inbox and ingests it: one source per chat, project, document, memory, design and page |
+| `/ingest --claude-export <folder> --select` | The same, but it first shows you the numbered list and ingests only what you pick (numbers, kinds, from a date) |
 
 With `--yes` you lose the moment when you say what to stress: use it for
 simple sources or when you're short on time, and check the recap.
@@ -170,6 +172,7 @@ fill) and presents a report. **It applies nothing without your confirmation.**
 | Command | What it does |
 |---|---|
 | `wizki inbox` | Lists the sources in `library/inbox/`, in the order to ingest them |
+| `wizki claude <export> [-list] [-only 1,4,7-12] [-kind chat,doc] [-since YYYY-MM-DD]` | Brings a Claude data export into the inbox; `-list` lists it without writing |
 | `wizki extract <file>` | Files the original in `library/raw/` and extracts its text |
 | `wizki index` | Rebuilds `library/index.md` from the pages' frontmatter |
 | `wizki log <ingest\|query\|lint> "<title>"` | Appends a line to `library/log.md` |

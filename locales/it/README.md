@@ -119,6 +119,8 @@ Due opzioni, anche insieme:
 | `/ingest --all` | Acquisisce tutte le fonti della inbox, una dopo l'altra; quelle che `extract` rifiuta restano in inbox e alla fine trovi il riepilogo |
 | `/ingest --yes` | Ingestion diretta: l'assistente non ti mostra il piano e non aspetta la conferma; alla fine ti dice cosa ha scelto e i dubbi che ha risolto, così puoi correggere |
 | `/ingest --all --yes` | Svuota la inbox senza domande |
+| `/ingest --claude-export <cartella>` | Porta nella inbox l'export dei dati di Claude (la cartella con gli zip scaricati da claude.ai) e lo acquisisce: una fonte per chat, progetto, documento, memoria, design e pagina |
+| `/ingest --claude-export <cartella> --select` | Come sopra, ma prima ti mostra l'elenco numerato e acquisisce solo ciò che scegli (numeri, tipi, da una data) |
 
 Con `--yes` perdi il momento in cui dici su cosa insistere: usalo per fonti
 semplici o quando hai poco tempo, e controlla il riepilogo.
@@ -170,6 +172,7 @@ conferma.**
 | Comando | Cosa fa |
 |---|---|
 | `wizki inbox` | Elenca le fonti in `library/inbox/`, nell'ordine in cui acquisirle |
+| `wizki claude <export> [-list] [-only 1,4,7-12] [-kind chat,doc] [-since AAAA-MM-GG]` | Porta nella inbox un export dei dati di Claude; `-list` lo elenca senza scrivere |
 | `wizki extract <file>` | Archivia l'originale in `library/raw/` ed estrae il testo |
 | `wizki index` | Rigenera `library/index.md` dai frontmatter delle pagine |
 | `wizki log <ingest\|query\|lint> "<titolo>"` | Aggiunge una riga a `library/log.md` |

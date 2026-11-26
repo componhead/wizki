@@ -250,6 +250,7 @@ does.
 | `/ingest "<file>"` | The assistant adds a document from the inbox to the wiki. It shows you its plan first and waits for your OK. |
 | `/ingest --all` | The same for every document in the inbox, one after another, with a recap at the end of what was added and what was skipped. |
 | `/ingest --yes` | Direct: no plan to confirm, no questions. At the end the assistant tells you what it chose, so you can correct it. Works with `--all` too. |
+| `/ingest --claude-export <folder>` | Brings your Claude data export into the wiki: every chat, project document, memory and saved page becomes a document in the inbox, then the assistant adds them one by one. Add `--select` to pick from a numbered list first. |
 | `/lint` | The assistant gives the wiki a check-up and suggests fixes. It changes nothing without your OK. |
 | a plain question | The assistant answers from the wiki and offers to save the answer if it's worth keeping. |
 
@@ -260,6 +261,7 @@ does.
 | `wizki deps` | Check that the programs wizki needs are installed, and offer to install what's missing | Right after building wizki, or when something doesn't work |
 | `wizki init <name> [--locale it\|en]` | Create a new project with an empty wiki in `library/`, in Italian or English (checking the programs first) | Starting a new subject area |
 | `wizki inbox` | List what's waiting in the inbox, in the right order | Before adding documents |
+| `wizki claude <export> [-list] [-only …]` | Turn a Claude data export into documents in the inbox; `-list` only shows them, numbered | When you bring your Claude history into the wiki |
 | `wizki extract <file>` | Put a document in the safe and pull its text out | First step of every addition |
 | `wizki index` | Rebuild the catalog of all pages | After pages change |
 | `wizki log <ingest\|query\|lint> <title>` | Write a line in the diary | At the end of each activity |

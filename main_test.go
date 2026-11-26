@@ -1296,3 +1296,131 @@ func TestComandoSuNonWikiMostraPathAssoluto(t *testing.T) {
 		t.Errorf("exit %d, err %q, voglio %q", code, errb, want)
 	}
 }
+
+// writeZip scrive uno zip con questi file (nome -> contenuto).
+func writeZip(t *testing.T, path string, files map[string]string) {
+	t.Helper()
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	for name, content := range files {
+		w, err := zw.Create(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := w.Write([]byte(content)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, buf.Bytes(), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// claudeExportDir crea una cartella con un export di Claude: due chat in
+// conversations-000.zip (la seconda con il testo dato) e i dati dell'account.
+func claudeExportDir(t *testing.T, second string) string {
+	return claudeExportNamed(t, "Pane", "Vino", second)
+}
+
+// claudeExportNamed è come claudeExportDir, con i titoli delle due chat.
+func claudeExportNamed(t *testing.T, pane, vino, second string) string {
+	t.Helper()
+	dir := t.TempDir()
+	convs := `[
+	 {"uuid":"11111111-a","name":"` + pane + `","created_at":"2026-08-01T10:00:00Z","chat_messages":[
+	  {"uuid":"m1","sender":"human","text":"Come si fa il pane?","created_at":"2026-08-01T10:00:00Z"}]},
+	 {"uuid":"22222222-b","name":"` + vino + `","created_at":"2026-09-01T10:00:00Z","chat_messages":[
+	  {"uuid":"m2","sender":"human","text":"` + second + `","created_at":"2026-09-01T10:00:00Z"}]}]`
+	writeZip(t, filepath.Join(dir, "conversations-000.zip"), map[string]string{"conversations.json": convs})
+	writeZip(t, filepath.Join(dir, "light_metadata-000.zip"), map[string]string{"users.json": "[]"})
+	return dir
+}
+
+// TestClaude: -list numera senza scrivere; poi le fonti vanno in inbox (path
+// su stdout), si acquisiscono con extract, e al giro dopo risultano già in
+// inbox, acquisite o cambiate; -only e -kind restringono la scelta.
+func TestClaude(t *testing.T) {
+	root := wikiDir(t)
+	export := claudeExportDir(t, "Rosso o bianco?")
+	inbox := filepath.Join(root, "inbox")
+
+	code, out, errb := do(t, "-root", root, "claude", export, "-list")
+	if code != 0 || !strings.Contains(out, "   1  chat     2026-08-01     1  nuova       Pane") ||
+		!strings.Contains(out, "   2  chat     2026-09-01     1  nuova       Vino") || !strings.Contains(errb, "dati dell'account") {
+		t.Fatalf("list: exit %d\nout %s\nerr %s", code, out, errb)
+	}
+	if exists(filepath.Join(root, "inbox")) {
+		t.Error("-list non deve scrivere nulla")
+	}
+
+	code, out, errb = do(t, "-root", root, "claude", "-only", "2", export)
+	vino := filepath.Join(inbox, "claude-chat-2026-09-01-vino-22222222.md")
+	if code != 0 || out != vino+"\n" || !strings.Contains(errb, "1 nuove in inbox") || !strings.Contains(errb, "1 escluse dai filtri") {
+		t.Fatalf("only: exit %d, out %q, err %q", code, out, errb)
+	}
+	if code, _, errb := do(t, "-root", root, "extract", vino); code != 0 {
+		t.Fatalf("extract: exit %d, err %q", code, errb)
+	}
+
+	code, out, errb = do(t, "-root", root, "claude", export)
+	pane := filepath.Join(inbox, "claude-chat-2026-08-01-pane-11111111.md")
+	if code != 0 || out != pane+"\n" || !strings.Contains(errb, "1 nuove in inbox, 0 già in inbox, 1 già acquisite") {
+		t.Fatalf("tutte: exit %d, out %q, err %q", code, out, errb)
+	}
+
+	// export nuovo: la chat acquisita è cambiata, quella in inbox resta com'è
+	export = claudeExportDir(t, "Rosso, bianco o rosato?")
+	code, out, errb = do(t, "-root", root, "claude", export)
+	if code != 0 || out != "" || !strings.Contains(errb, "0 nuove in inbox, 1 già in inbox, 0 già acquisite, 1 cambiate") ||
+		!strings.Contains(errb, "cambiata dopo l'acquisizione") {
+		t.Fatalf("cambiata: exit %d, out %q, err %q", code, out, errb)
+	}
+	// export ancora più nuovo: le due chat hanno cambiato titolo, ma sono le stesse
+	renamed := claudeExportNamed(t, "Pane fatto in casa", "Vini", "Rosso o bianco?")
+	code, out, errb = do(t, "-root", root, "claude", renamed)
+	if code != 0 || out != "" || !strings.Contains(errb, "0 nuove in inbox, 1 già in inbox, 0 già acquisite, 1 cambiate") ||
+		!strings.Contains(errb, "claude-chat-2026-09-01-vino-22222222.md") {
+		t.Fatalf("rinominate: exit %d, out %q, err %q", code, out, errb)
+	}
+
+	code, out, _ = do(t, "-root", root, "claude", export, "-list", "-kind", "chat", "-since", "2026-09-01")
+	if code != 0 || strings.Contains(out, "Pane") || !strings.Contains(out, "cambiata    Vino") {
+		t.Errorf("list filtrata: exit %d\n%s", code, out)
+	}
+}
+
+// TestClaudeErrori: manifest al posto dei dati, cartella senza export,
+// selezioni e opzioni sbagliate; nessuna scrive nella inbox.
+func TestClaudeErrori(t *testing.T) {
+	root := wikiDir(t)
+	manifest := filepath.Join(t.TempDir(), "manifest-x.json")
+	_ = os.WriteFile(manifest, []byte(`{"data_files":[{"export_url":"https://claude.ai/export/x","filename":"a.zip"}]}`), 0o644)
+	export := claudeExportDir(t, "x")
+	cases := map[string][]string{
+		"è il manifest":      {"claude", manifest},
+		"nessun file":        {"claude", t.TempDir()},
+		"ma gli elementi":    {"claude", export, "-only", "3"},
+		"selezione":          {"claude", export, "-only", "2-1"},
+		"tipo sconosciuto":   {"claude", export, "-kind", "foto"},
+		"data non valida":    {"claude", export, "-since", "ieri"},
+		"uso: wizki [-root ": {"claude", export, "altro"},
+	}
+	for want, args := range cases {
+		code, _, errb := do(t, append([]string{"-root", root}, args...)...)
+		if code == 0 || !strings.Contains(errb, want) {
+			t.Errorf("%v: exit %d, err %q, voglio %q", args, code, errb, want)
+		}
+	}
+	if exists(filepath.Join(root, "inbox")) {
+		t.Error("gli errori non devono scrivere nella inbox")
+	}
+}
+
+// exists dice se il path esiste.
+func exists(p string) bool {
+	_, err := os.Stat(p)
+	return err == nil
+}

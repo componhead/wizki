@@ -1,3 +1,6 @@
 /bin/*
 !/bin/.gitkeep
 /library/.zk/notebook.db
+# binari di `go build` nella radice: contengono i path assoluti della build
+/wizki
+/wiki

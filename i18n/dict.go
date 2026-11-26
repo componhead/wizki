@@ -154,6 +154,46 @@ type Dict struct {
 	SourceDates  string // data di pubblicazione, data di acquisizione
 	OtherType    string // gruppo delle entità senza tipo
 	Unknown      string // valore di published: per una fonte senza data
+
+	// ------------------------------------------------ export di Claude
+	UsageClaude                                   string
+	ClaudeFlagList, ClaudeFlagOnly                string
+	ClaudeFlagKind, ClaudeFlagSince               string
+	ClaudeManifest                                string // path
+	ClaudeNoExport                                string // path
+	ClaudeBadKind                                 string // tipo, tipi validi
+	ClaudeBadSelection                            string // selezione
+	ClaudeBadSince                                string // data
+	ClaudeOnlyTooHigh                             string // numero, totale
+	ClaudeStatusNew, ClaudeStatusInbox            string
+	ClaudeStatusIngested, ClaudeStatusChanged     string
+	ClaudeSkipEmpty, ClaudeSkipAccount            string
+	ClaudeSkipInvalid                             string
+	ClaudeSkipped                                 string // elemento, motivo
+	ClaudeChanged                                 string // file
+	ClaudeSummary                                 string // nuove, in inbox, acquisite, cambiate, escluse dai filtri
+	ClaudeListHeader                              string // nomi delle sei colonne di -list, separati da spazi
+	ClaudeChatIntro, ClaudeDesignChatIntro        string
+	ClaudeProjectIntro                            string
+	ClaudeDocIntro                                string // progetto
+	ClaudeMemoryIntro, ClaudeDesignIntro          string
+	ClaudePageIntro                               string
+	ClaudeUser, ClaudeAssistant                   string
+	ClaudeMetaDate, ClaudeMetaLast                string // data
+	ClaudeMetaMessages                            string // numero
+	ClaudeMetaID                                  string // id
+	ClaudeTool                                    string // nome dello strumento
+	ClaudeImage                                   string
+	ClaudeDocument, ClaudeAttachment              string // nome del file
+	ClaudeFiles                                   string // nomi dei file
+	ClaudeUnnamedProject, ClaudeUnnamedDoc        string
+	ClaudeProjectTitle                            string // progetto
+	ClaudeProjectDescription, ClaudeProjectPrompt string
+	ClaudeMemoryTitle, ClaudeMemoryChats          string
+	ClaudeMemoryProject                           string // progetto
+	ClaudeMemoryFiles                             string
+	ClaudeUntitled                                string // data
+	ClaudeEmptyChats                              Plural
 }
 
 // IT è il dizionario italiano.
@@ -166,7 +206,7 @@ var IT = Dict{
 	FlagNoOCR:             "non tentare l'OCR sulle scansioni",
 	FlagLocale:            "lingua di wizki e delle nuove wiki (it, en); per una wiki esistente vale la sua",
 	Usage:                 "uso: %s",
-	UsageMain:             "wizki [-root dir] [-locale it|en] init|deps|extract|inbox|log|lint|index|upgrade|raw|slug ...",
+	UsageMain:             "wizki [-root dir] [-locale it|en] init|deps|extract|inbox|claude|log|lint|index|upgrade|raw|slug ...",
 	UsageInit:             "wizki init <nome> [--locale it|en]",
 	UsageExtract:          "wizki extract <file>",
 	UsageLog:              "wizki log <ingest|query|lint> <titolo>",
@@ -326,6 +366,58 @@ summary:
 	SourceDates: "pubbl. %s · acq. %s",
 	OtherType:   "altro",
 	Unknown:     "sconosciuta",
+
+	UsageClaude:              "wizki [-root dir] claude <export> [-list] [-only 1,4,7-12] [-kind chat,project,doc,memory,design,page] [-since AAAA-MM-GG]",
+	ClaudeFlagList:           "elenca gli elementi numerati, senza scrivere nulla",
+	ClaudeFlagOnly:           "solo questi elementi, numerati come in -list (es. 1,4,7-12)",
+	ClaudeFlagKind:           "solo questi tipi, separati da virgole",
+	ClaudeFlagSince:          "solo gli elementi creati da questa data (AAAA-MM-GG)",
+	ClaudeManifest:           "%s è il manifest dell'export: contiene solo i link agli zip. Scarica gli zip dal browser (i link scadono dopo l'uso) in una cartella e passa quella",
+	ClaudeNoExport:           "nessun file dell'export di Claude in %s (attesi gli zip o i file conversations.json, projects/, memories/, design_chats/, artifacts/)",
+	ClaudeBadKind:            "tipo sconosciuto: %q (tipi: %s)",
+	ClaudeBadSelection:       "selezione non valida: %q (es. 1,4,7-12)",
+	ClaudeBadSince:           "data non valida per -since: %q (AAAA-MM-GG)",
+	ClaudeOnlyTooHigh:        "-only chiede il numero %d, ma gli elementi sono %d",
+	ClaudeStatusNew:          "nuova",
+	ClaudeStatusInbox:        "in inbox",
+	ClaudeStatusIngested:     "acquisita",
+	ClaudeStatusChanged:      "cambiata",
+	ClaudeSkipEmpty:          "vuoto",
+	ClaudeSkipAccount:        "dati dell'account, non entrano nella wiki",
+	ClaudeSkipInvalid:        "JSON non leggibile",
+	ClaudeSkipped:            "ignorato: %s (%s)",
+	ClaudeChanged:            "cambiata dopo l'acquisizione, non riscritta (raw/ è immutabile): %s",
+	ClaudeSummary:            "%d nuove in inbox, %d già in inbox, %d già acquisite, %d cambiate dopo l'acquisizione, %d escluse dai filtri",
+	ClaudeListHeader:         "n tipo data msg stato titolo",
+	ClaudeChatIntro:          "Conversazione con Claude (claude.ai), dall'export dei dati. Le risposte di Claude non sono una fonte autorevole: riportano ciò che Claude ha detto.",
+	ClaudeDesignChatIntro:    "Chat di design con Claude (claude.ai), dall'export dei dati.",
+	ClaudeProjectIntro:       "Progetto di Claude (claude.ai), dall'export dei dati: descrizione e istruzioni.",
+	ClaudeDocIntro:           "Documento caricato nel progetto di Claude «%s» (claude.ai), dall'export dei dati.",
+	ClaudeMemoryIntro:        "Ciò che Claude ricorda dell'utente (claude.ai), dall'export dei dati: riassunti scritti da Claude, non dall'utente.",
+	ClaudeDesignIntro:        "Design creato con Claude (claude.ai), dall'export dei dati: il testo del canvas, senza la grafica.",
+	ClaudePageIntro:          "Documento creato con Claude (claude.ai), dall'export dei dati.",
+	ClaudeUser:               "Utente",
+	ClaudeAssistant:          "Claude",
+	ClaudeMetaDate:           "Data: %s",
+	ClaudeMetaLast:           "Ultimo messaggio: %s",
+	ClaudeMetaMessages:       "Messaggi: %d",
+	ClaudeMetaID:             "ID nell'export: %s",
+	ClaudeTool:               "_strumento %s_",
+	ClaudeImage:              "_[immagine]_",
+	ClaudeDocument:           "_[documento: %s]_",
+	ClaudeAttachment:         "Allegato `%s`:",
+	ClaudeFiles:              "File caricati: %s",
+	ClaudeUnnamedProject:     "progetto senza nome",
+	ClaudeUnnamedDoc:         "documento senza nome",
+	ClaudeProjectTitle:       "Progetto Claude: %s",
+	ClaudeProjectDescription: "Descrizione",
+	ClaudeProjectPrompt:      "Istruzioni",
+	ClaudeMemoryTitle:        "Memoria di Claude",
+	ClaudeMemoryChats:        "Dalle chat fuori dai progetti",
+	ClaudeMemoryProject:      "Progetto %s",
+	ClaudeMemoryFiles:        "File di memoria",
+	ClaudeUntitled:           "Conversazione senza titolo del %s",
+	ClaudeEmptyChats:         Plural{"conversazione senza messaggi", "conversazioni senza messaggi"},
 }
 
 // EN è il dizionario inglese.
@@ -338,7 +430,7 @@ var EN = Dict{
 	FlagNoOCR:             "don't try OCR on scans",
 	FlagLocale:            "language of wizki and of new wikis (it, en); an existing wiki uses its own",
 	Usage:                 "usage: %s",
-	UsageMain:             "wizki [-root dir] [-locale it|en] init|deps|extract|inbox|log|lint|index|upgrade|raw|slug ...",
+	UsageMain:             "wizki [-root dir] [-locale it|en] init|deps|extract|inbox|claude|log|lint|index|upgrade|raw|slug ...",
 	UsageInit:             "wizki init <name> [--locale it|en]",
 	UsageExtract:          "wizki extract <file>",
 	UsageLog:              "wizki log <ingest|query|lint> <title>",
@@ -498,4 +590,56 @@ summary:
 	SourceDates: "publ. %s · ingested %s",
 	OtherType:   "other",
 	Unknown:     "unknown",
+
+	UsageClaude:              "wizki [-root dir] claude <export> [-list] [-only 1,4,7-12] [-kind chat,project,doc,memory,design,page] [-since YYYY-MM-DD]",
+	ClaudeFlagList:           "list the numbered items, without writing anything",
+	ClaudeFlagOnly:           "only these items, numbered as in -list (e.g. 1,4,7-12)",
+	ClaudeFlagKind:           "only these kinds, comma-separated",
+	ClaudeFlagSince:          "only items created on or after this date (YYYY-MM-DD)",
+	ClaudeManifest:           "%s is the export manifest: it only holds links to the zips. Download the zips from the browser (the links expire once used) into a folder and pass that",
+	ClaudeNoExport:           "no Claude export files in %s (expected the zips or conversations.json, projects/, memories/, design_chats/, artifacts/)",
+	ClaudeBadKind:            "unknown kind: %q (kinds: %s)",
+	ClaudeBadSelection:       "invalid selection: %q (e.g. 1,4,7-12)",
+	ClaudeBadSince:           "invalid date for -since: %q (YYYY-MM-DD)",
+	ClaudeOnlyTooHigh:        "-only asks for number %d, but there are %d items",
+	ClaudeStatusNew:          "new",
+	ClaudeStatusInbox:        "in inbox",
+	ClaudeStatusIngested:     "ingested",
+	ClaudeStatusChanged:      "changed",
+	ClaudeSkipEmpty:          "empty",
+	ClaudeSkipAccount:        "account data, kept out of the wiki",
+	ClaudeSkipInvalid:        "unreadable JSON",
+	ClaudeSkipped:            "skipped: %s (%s)",
+	ClaudeChanged:            "changed after ingestion, not rewritten (raw/ is immutable): %s",
+	ClaudeSummary:            "%d new in inbox, %d already in inbox, %d already ingested, %d changed after ingestion, %d left out by the filters",
+	ClaudeListHeader:         "n kind date msg status title",
+	ClaudeChatIntro:          "Conversation with Claude (claude.ai), from the data export. Claude's answers are not an authoritative source: they report what Claude said.",
+	ClaudeDesignChatIntro:    "Design chat with Claude (claude.ai), from the data export.",
+	ClaudeProjectIntro:       "Claude project (claude.ai), from the data export: description and instructions.",
+	ClaudeDocIntro:           "Document uploaded to the Claude project “%s” (claude.ai), from the data export.",
+	ClaudeMemoryIntro:        "What Claude remembers about the user (claude.ai), from the data export: summaries written by Claude, not by the user.",
+	ClaudeDesignIntro:        "Design made with Claude (claude.ai), from the data export: the canvas text, without the graphics.",
+	ClaudePageIntro:          "Document made with Claude (claude.ai), from the data export.",
+	ClaudeUser:               "User",
+	ClaudeAssistant:          "Claude",
+	ClaudeMetaDate:           "Date: %s",
+	ClaudeMetaLast:           "Last message: %s",
+	ClaudeMetaMessages:       "Messages: %d",
+	ClaudeMetaID:             "Export ID: %s",
+	ClaudeTool:               "_tool %s_",
+	ClaudeImage:              "_[image]_",
+	ClaudeDocument:           "_[document: %s]_",
+	ClaudeAttachment:         "Attachment `%s`:",
+	ClaudeFiles:              "Uploaded files: %s",
+	ClaudeUnnamedProject:     "unnamed project",
+	ClaudeUnnamedDoc:         "unnamed document",
+	ClaudeProjectTitle:       "Claude project: %s",
+	ClaudeProjectDescription: "Description",
+	ClaudeProjectPrompt:      "Instructions",
+	ClaudeMemoryTitle:        "Claude's memory",
+	ClaudeMemoryChats:        "From chats outside projects",
+	ClaudeMemoryProject:      "Project %s",
+	ClaudeMemoryFiles:        "Memory files",
+	ClaudeUntitled:           "Untitled conversation of %s",
+	ClaudeEmptyChats:         Plural{"conversation without messages", "conversations without messages"},
 }

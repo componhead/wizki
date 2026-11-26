@@ -9,6 +9,13 @@
 //	      5 fonte già acquisita (stesso contenuto di un originale in raw/, anche con nome diverso)
 //	      6 raw/ in rete non raggiungibile (condivisione non montata: manca il marcatore .wizki-raw)
 //	wizki [-root library] inbox                    elenca le fonti acquisibili, nell'ordine in cui acquisirle
+//	wizki [-root library] claude <export> [-list] [-only 1,4,7-12] [-kind chat,...] [-since AAAA-MM-GG]
+//	                                              porta in inbox un export dei dati di Claude (gli zip, la
+//	                                              cartella che li contiene o i file estratti): una fonte .md per
+//	                                              chat, progetto, documento di progetto, memoria, design, pagina;
+//	                                              -list li numera senza scrivere, gli altri restringono la scelta;
+//	                                              salta ciò che è già in inbox o acquisito (per tipo e id, anche se
+//	                                              ha cambiato titolo); stampa i path scritti
 //	wizki [-root library] log <ingest|query|lint> <titolo>
 //	wizki [-root library] lint                     controlli di salute (exit 1 se ci sono warn)
 //	wizki [-root library] index                    rigenera index.md: catalogo delle pagine con il loro summary:
@@ -74,7 +81,7 @@ var schemaFiles = []string{"CLAUDE.md", ".claude/commands/ingest.md", ".claude/c
 
 // wikiCommands sono i comandi che lavorano su una wiki esistente: parlano la
 // lingua della wiki (language in .zk/config.toml).
-var wikiCommands = map[string]bool{"extract": true, "inbox": true, "log": true, "lint": true, "index": true, "upgrade": true, "raw": true}
+var wikiCommands = map[string]bool{"extract": true, "inbox": true, "log": true, "lint": true, "index": true, "upgrade": true, "raw": true, "claude": true}
 
 func main() {
 	os.Exit(run(context.Background(), os.Args[1:], os.Stdout, os.Stderr))
@@ -161,6 +168,11 @@ func run(ctx context.Context, args []string, out, errw io.Writer) int {
 		err = need(rest, 2, d.UsageRaw)
 		if err == nil {
 			err = rawRemote(ctx, *root, rest[1:], out)
+		}
+	case "claude":
+		err = need(rest, 2, d.UsageClaude)
+		if err == nil {
+			err = claudeExport(*root, rest[1:], out, errw)
 		}
 	case "slug":
 		err = need(rest, 2, d.UsageSlug)
