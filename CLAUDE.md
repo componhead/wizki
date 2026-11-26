@@ -28,11 +28,12 @@ questo file.
     └── library/          la wiki
 
     library/
-    ├── inbox/            fonti da elaborare (PDF, .md, .txt, .html, immagini, .csv/.tsv/.json)
+    ├── inbox/            fonti da elaborare (PDF, .md, .txt, .html, immagini, .csv/.tsv/.json, .epub)
     ├── raw/pdf/          PDF originali (mai modificare, come tutto raw/)
     ├── raw/doc/          .md, .txt, .html originali
     ├── raw/assets/       immagini: singole, o in <fonte>/ se allegate a un documento
     ├── raw/data/         .csv, .tsv, .json originali
+    ├── raw/epub/         .epub originali
     ├── raw/text/         testo estratto (mai modificare)
     ├── sources/          una nota per fonte: riassunto + tag + [[topic]] + [[entità]]
     ├── topics/           un hub per topic (temi e concetti): sintesi cumulativa
@@ -113,13 +114,21 @@ nelle note restano validi. Se la condivisione non è montata (manca il marcatore
      ha la lingua, il testo OCR. **Guarda l'immagine** con il tool di lettura: l'OCR
      non descrive grafici, foto o schemi.
    - **.csv, .tsv, .json**: il testo è il contenuto.
+   - **.epub**: in testa i metadati del libro (titolo, autore, data, editore,
+     lingua), poi i capitoli nell'ordine di lettura, ognuno sotto il titolo
+     dell'indice; le immagini dei capitoli vanno in `raw/assets/<fonte>/`.
+     La data dei metadati è spesso quella dell'edizione digitale, non
+     dell'opera: verificala nel testo prima di usarla come `published:`.
+     Il testo è lungo: leggilo un capitolo alla volta. Un EPUB con DRM
+     non si legge (exit 3).
    Nei documenti con immagini, leggi prima il testo, poi guarda le immagini che
    contano per capirlo.
-   Exit code 3 = nessun testo (PDF anche con l'OCR, o file di testo vuoto);
+   Exit code 3 = nessun testo (PDF anche con l'OCR, file di testo vuoto o EPUB con DRM);
    4 = OCR del PDF non disponibile (mancano comandi o lingua); 5 = fonte già
    acquisita (stesso contenuto di un originale in `raw/`, anche con nome diverso);
    6 = `raw/` in rete non raggiungibile (condivisione non montata).
-   In tutti questi casi la fonte resta in inbox: fermati e dimmelo.
+   In tutti questi casi la fonte resta in inbox: fermati e dimmelo (con
+   `/ingest --all`, vedi sotto).
 2. Leggi il testo. Individua 1-3 topic: NOMI nella lingua della wiki
    (`language` in `.zk/config.toml`: `it` → italiano, `en` → inglese), minuscolo, singolare.
    Un topic conta solo se centrale, non se citato di passaggio.
@@ -144,7 +153,8 @@ nelle note restano validi. Se la condivisione non è montata (manca il marcatore
    - le entità da creare o aggiornare.
 
    Chiedimi su cosa insistere e cosa tralasciare. Procedi dopo la mia conferma,
-   seguendo le mie indicazioni su cosa enfatizzare.
+   seguendo le mie indicazioni su cosa enfatizzare. Con `/ingest --yes` non
+   chiedere: vedi "Ingestion diretta".
 6. Nota-fonte, con l'id stampato da `wizki extract` come `<sha>`:
    `zk -W library new sources --title "<titolo>" --extra sha=<sha> --print-path`
    (il file si chiama `<sha>-<titolo-slug>.md` e lo SHA finisce anche nel
@@ -179,6 +189,30 @@ nelle note restano validi. Se la condivisione non è montata (manca il marcatore
 12. `wizki log ingest "<titolo>"`.
 
 Una fonte può toccare 10-15 pagine: è normale.
+
+#### Acquisizione di tutta la inbox (`/ingest --all`)
+
+1. Acquisisci le fonti di `wizki inbox` una alla volta, nell'ordine dato,
+   ognuna con tutti i passi da 1 a 12: la fonte dopo deve trovare i topic, le
+   entità e l'indice già aggiornati da quella prima.
+2. Senza `--yes`, fermati al punto 5 di ogni fonte e attendi la mia conferma.
+3. Se `wizki extract` esce con 3, 4, 5 o 6, la fonte resta in inbox: annotala
+   con il motivo e passa alla successiva. Con exit 6 (`raw/` non raggiungibile)
+   fermati: vale per tutte le fonti.
+4. Alla fine mostrami un riepilogo: fonti acquisite (titolo, data, topic,
+   entità create), fonti saltate con il motivo, contraddizioni segnalate.
+
+#### Ingestion diretta (`/ingest --yes`)
+
+Non fare domande: al punto 5 non fermarti, scegli tu punti chiave, topic ed
+entità con le regole di questo schema e procedi fino al punto 12. Nei casi
+dubbi scegli l'opzione più prudente: riusa un topic o un'entità esistente
+invece di crearne uno quasi uguale, e se la data non è certa scrivi
+`sconosciuta` (wiki `it`) o `unknown` (wiki `en`).
+Alla fine mostrami, per ogni fonte, ciò che al punto 5 mi avresti chiesto
+(titolo, data, punti chiave, topic, entità) e i dubbi che hai risolto da solo,
+così posso correggere. Le proposte di modifica allo schema restano proposte:
+non applicarle.
 
 ### Query
 
@@ -306,11 +340,12 @@ Every command runs from the project root, the folder that holds this file.
     └── library/          the wiki
 
     library/
-    ├── inbox/            sources to process (PDF, .md, .txt, .html, images, .csv/.tsv/.json)
+    ├── inbox/            sources to process (PDF, .md, .txt, .html, images, .csv/.tsv/.json, .epub)
     ├── raw/pdf/          original PDFs (never modify, like all of raw/)
     ├── raw/doc/          original .md, .txt, .html
     ├── raw/assets/       images: standalone, or in <source>/ when attached to a document
     ├── raw/data/         original .csv, .tsv, .json
+    ├── raw/epub/         original .epub
     ├── raw/text/         extracted text (never modify)
     ├── sources/          one note per source: summary + tags + [[topic]] + [[entity]]
     ├── topics/           one hub per topic (themes and concepts): cumulative synthesis
@@ -391,13 +426,20 @@ in notes stay valid. If the share is not mounted (the marker is missing),
      the language, the OCR text. **Look at the image** with the read tool: OCR
      does not describe charts, photos or diagrams.
    - **.csv, .tsv, .json**: the text is the content.
+   - **.epub**: the book's metadata at the top (title, author, date, publisher,
+     language), then the chapters in reading order, each under its title from
+     the table of contents; the chapters' images go into `raw/assets/<source>/`.
+     The metadata date is often the digital edition's, not the work's: check
+     it in the text before using it as `published:`. The text is long: read
+     it one chapter at a time. A DRM-protected EPUB can't be read (exit 3).
    For documents with images, read the text first, then look at the images that
    matter to understand it.
-   Exit code 3 = no text (PDF even with OCR, or empty text file); 4 = PDF OCR
-   not available (missing commands or language); 5 = source already ingested
+   Exit code 3 = no text (PDF even with OCR, empty text file or DRM-protected
+   EPUB); 4 = PDF OCR not available (missing commands or language); 5 = source already ingested
    (same content as an original in `raw/`, even under a different name);
    6 = network `raw/` unreachable (share not mounted).
-   In all these cases the source stays in inbox: stop and tell me.
+   In all these cases the source stays in inbox: stop and tell me (with
+   `/ingest --all`, see below).
 2. Read the text. Identify 1-3 topics: NOUNS in the wiki's language
    (`language` in `.zk/config.toml`: `it` → Italian, `en` → English), lowercase, singular.
    A topic counts only if it is central, not if mentioned in passing.
@@ -421,7 +463,8 @@ in notes stay valid. If the share is not mounted (the marker is missing),
    - the entities to create or update.
 
    Ask me what to stress and what to leave out. Proceed after my confirmation,
-   following my directions on what to emphasize.
+   following my directions on what to emphasize. With `/ingest --yes` don't
+   ask: see "Direct ingestion".
 6. Source note, with the id printed by `wizki extract` as `<sha>`:
    `zk -W library new sources --title "<title>" --extra sha=<sha> --print-path`
    (the file is named `<sha>-<title-slug>.md` and the SHA also goes into the
@@ -457,6 +500,30 @@ in notes stay valid. If the share is not mounted (the marker is missing),
 12. `wizki log ingest "<title>"`.
 
 A single source may touch 10-15 pages: that's normal.
+
+#### Ingesting the whole inbox (`/ingest --all`)
+
+1. Ingest the sources from `wizki inbox` one at a time, in the given order,
+   each through all steps 1 to 12: the next source must find the topics,
+   entities and index already updated by the previous one.
+2. Without `--yes`, stop at step 5 of every source and wait for my confirmation.
+3. If `wizki extract` exits with 3, 4, 5 or 6, the source stays in inbox: note
+   it with the reason and move on to the next one. On exit 6 (`raw/`
+   unreachable) stop: it applies to every source.
+4. At the end show me a recap: sources ingested (title, date, topics, entities
+   created), sources skipped with the reason, contradictions flagged.
+
+#### Direct ingestion (`/ingest --yes`)
+
+Ask no questions: don't stop at step 5, choose the key points, topics and
+entities yourself following this schema's rules and go on to step 12. When in
+doubt, pick the safer option: reuse an existing topic or entity instead of
+creating a near-duplicate, and if the date is uncertain write
+`sconosciuta` (`it` wiki) or `unknown` (`en` wiki).
+At the end show me, for every source, what you would have asked me at step 5
+(title, date, key points, topics, entities) and the doubts you settled on your
+own, so I can correct them. Proposed changes to the schema stay proposals:
+don't apply them.
 
 ### Query
 

@@ -113,6 +113,17 @@ Open Claude Code in the project root:
 
    A single source may touch 10-15 pages: that's normal.
 
+Two options, also together:
+
+| Command | What it does |
+|---|---|
+| `/ingest --all` | Ingests every source in the inbox, one after another; those `extract` refuses stay in the inbox and you get a recap at the end |
+| `/ingest --yes` | Direct ingestion: the assistant doesn't show you the plan or wait for your OK; at the end it tells you what it chose and the doubts it settled, so you can correct them |
+| `/ingest --all --yes` | Empties the inbox with no questions |
+
+With `--yes` you lose the moment when you say what to stress: use it for
+simple sources or when you're short on time, and check the recap.
+
 If `extract` stops, the source stays in `library/inbox/`:
 
 | Exit | Meaning | What to do |

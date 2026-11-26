@@ -112,6 +112,17 @@ Apri Claude Code nella radice del progetto:
 
    Una fonte può toccare 10-15 pagine: è normale.
 
+Due opzioni, anche insieme:
+
+| Comando | Cosa fa |
+|---|---|
+| `/ingest --all` | Acquisisce tutte le fonti della inbox, una dopo l'altra; quelle che `extract` rifiuta restano in inbox e alla fine trovi il riepilogo |
+| `/ingest --yes` | Ingestion diretta: l'assistente non ti mostra il piano e non aspetta la conferma; alla fine ti dice cosa ha scelto e i dubbi che ha risolto, così puoi correggere |
+| `/ingest --all --yes` | Svuota la inbox senza domande |
+
+Con `--yes` perdi il momento in cui dici su cosa insistere: usalo per fonti
+semplici o quando hai poco tempo, e controlla il riepilogo.
+
 Se `extract` si ferma, la fonte resta in `library/inbox/`:
 
 | Exit | Significato | Cosa fare |

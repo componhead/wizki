@@ -248,6 +248,8 @@ does.
 | You type | What happens |
 |---|---|
 | `/ingest "<file>"` | The assistant adds a document from the inbox to the wiki. It shows you its plan first and waits for your OK. |
+| `/ingest --all` | The same for every document in the inbox, one after another, with a recap at the end of what was added and what was skipped. |
+| `/ingest --yes` | Direct: no plan to confirm, no questions. At the end the assistant tells you what it chose, so you can correct it. Works with `--all` too. |
 | `/lint` | The assistant gives the wiki a check-up and suggests fixes. It changes nothing without your OK. |
 | a plain question | The assistant answers from the wiki and offers to save the answer if it's worth keeping. |
 
@@ -499,7 +501,9 @@ what's there:
 The list comes in the order the files should be added: documents first, pictures
 last. Pictures that belong to an article (like the chart in scenario 4) aren't
 listed at all, because they travel with their article. Giulia then adds the
-files one by one with `/ingest`, confirming each plan.
+files one by one with `/ingest`, confirming each plan. (`/ingest --all` would
+go through the whole list in one go, and `/ingest --all --yes` without asking
+anything.)
 
 Two of these will be refused, and that's a good thing. See
 [When something goes wrong](#when-something-goes-wrong).
